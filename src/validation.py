@@ -9,6 +9,7 @@
 # 4. Determine peak and non-peak admission prices.
 # 5. Validate user inputs and ticket bookings.
 # 6. Generate random attraction recommendations.
+# 7. Retrieve and return attraction dictionary
 
 # =====================================
 
@@ -33,6 +34,83 @@ from src.init import (
 
 #create a secure SSL context for encrypted email connections.
 context = ssl.create_default_context()
+
+# =================================================
+# RETRIEVE ATTRACTION DATA
+# =================================================
+
+def get_attraction_data():
+    return attractions, shows
+
+# =================================================
+# RETRIEVE ALL RIDES
+# =================================================
+
+def get_all_rides():
+    return get_filtered_attractions("Rides", "All Rides")
+
+# =================================================
+# RETRIEVE ATTRACTION DATA
+# =================================================
+
+def get_ride_categories():
+    return list(attractions.keys())
+
+
+def get_all_attractions():
+    items = []
+
+    #retrieve all rides
+    for category, rides in attractions.items():
+        for ride in rides:
+            items.append({
+                "category": category,
+                "classification": "Rides",
+                "type": "Ride",
+                "details": ride
+            })
+
+    #retrieve all shows
+    for category, performances in shows.items():
+        for show in performances:
+            items.append({
+                "category": category,
+                "classification": "Shows & Entertainment",
+                "type": "Show",
+                "details": show
+            })
+
+    return items
+
+
+# =================================================
+# FILTER ATTRACTIONS
+# =================================================
+
+def get_filtered_attractions(classification, selected_category):
+    items = get_all_attractions()
+
+    #filter by classification
+    if classification != "All":
+        filtered_items = []
+
+        for item in items:
+            if item["classification"] == classification:
+                filtered_items.append(item)
+
+        items = filtered_items
+
+    #filter by ride category
+    if classification == "Rides" and selected_category != "All Rides":
+        filtered_items = []
+
+        for item in items:
+            if item["category"] == selected_category:
+                filtered_items.append(item)
+
+        items = filtered_items
+
+    return items
 
 # =================================================
 # SEND ITINERARY EMAIL USED IN 2_Park_Planner.py
@@ -105,6 +183,64 @@ def send_itinerary_email(recipient, itinerary):
 # END OF SEND ITINERARY EMAIL 
 # ================================================
 
+# =================================================
+# GENERATE ITINERARY DETAILS
+# =================================================
+
+def generate_itinerary(selected_names):
+
+    all_rides = get_all_rides()
+
+    #store rides using their names as dictionary keys
+    rides_by_name = {}
+
+    for item in all_rides:
+        name = item["details"]["name"]
+        rides_by_name[name] = item
+
+    itinerary_details = []
+
+    #preserve the order chosen by visitor
+    for name in selected_names:
+
+        if name not in rides_by_name:
+            continue #skip rides that no longer exist
+
+        item = rides_by_name[name]
+        ride = item["details"]
+
+        itinerary_details.append({
+            "name": name,
+            "category": item["category"],
+            "image": ride["image"],
+            "ride_duration": ride["duration"]
+        })
+
+    return itinerary_details
+
+# =================================================
+# END OF GENERATE ITINERARY DETAILS
+# =================================================
+
+# =================================================
+# RETRIEVE ALL TICKET PRICES
+# =================================================
+
+def get_admission_prices():
+    return TICKET_PRICES
+
+# =================================================
+# CALCULATE FAMILY BUNDLE SAVINGS
+# =================================================
+
+def calculate_family_savings(prices):
+
+    standard_price = prices["adult"] * 2 + prices["child"] * 2
+    bundle_price = prices["family"]
+
+    savings = standard_price - bundle_price
+
+    return savings
 
 # =================================================
 # SEND TICKET BOOKING RECEIPT USED IN 3_Tickets.py

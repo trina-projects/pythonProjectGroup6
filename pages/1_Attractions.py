@@ -6,9 +6,8 @@ import streamlit as st
 from pathlib import Path
 import base64
 import html
-from database.attractions import attractions, shows
+from src.validation import get_recommendations, get_ride_categories, get_filtered_attractions
 from src.init import show_footer
-from src.validation import get_recommendations
 from html import escape
 
 #retrieve the absolute path of the project root directory
@@ -133,31 +132,6 @@ def get_video_path(name):
     return BASE_DIR / "assets" / "videos" / (filename + ".mp4")
 
 
-# =================================================
-# GET ALL RIDES AND SHOWS
-# =================================================
-def get_all_attractions():
-    items = []
-
-    #key = category, value = list of rides
-    for category, rides in attractions.items():
-        for ride in rides:
-            items.append({
-                "category": category,
-                "classification": "Rides",
-                "details": ride
-            })
-
-    #retrieve shows using the same structure as rides
-    for category, performances in shows.items():
-        for show in performances:
-            items.append({
-                "category": category,
-                "classification": "Shows & Entertainment",
-                "details": show
-            })
-
-    return items
 
 # =================================================
 # SELECT ATTRACTION
@@ -484,7 +458,6 @@ def show_attraction_details(item):
             st.write("**Attraction Type:**", details.get("type", item["category"]))
             st.write("**Ride Duration:**", str(details["duration"]) + " minutes")
             st.write("**Ride Capacity:**", str(details["capacity"]) + " guests")
-            st.write("**Show Times:**")
 
             if "height_restriction" in details:
                 st.write("**Height Restrictions:**",details["height_restriction"])
@@ -495,6 +468,8 @@ def show_attraction_details(item):
 
             if "duration" in details:
                 st.write("**Show Duration:**", str(details["duration"]) + " minutes")
+            
+            st.write("Show Times")
             for time in details.get("show_times", []):
                 st.write(f"- {time}")
 
@@ -521,6 +496,7 @@ def show_attraction_details(item):
 # =================================================
 # ATTRACTIONS DIRECTORY
 # =================================================
+
 def show_attractions_grid():
 
     st.title("Our Attractions")
@@ -534,27 +510,17 @@ def show_attractions_grid():
         label_visibility="collapsed"
     )
 
-    #retrieve all attractions before filtering
-    items = get_all_attractions()
+    selected_category = "All Rides"
 
-    # filter by classification
-    if classification != "All":
-        filtered_items = []
-        for item in items:
-            if item["classification"] == classification:
-                filtered_items.append(item)
-        items = filtered_items
-
-    # filter by ride cat.
+    #display secondary filter only when rides is selected
     if classification == "Rides":
-        category = st.selectbox("Ride Category", options=["All Rides"] + list(attractions.keys()))
+        selected_category = st.selectbox(
+            "Ride Category",
+            options=["All Rides"] + get_ride_categories()
+        )
 
-        if category != "All Rides":
-            filtered_items = []
-            for item in items:
-                if item["category"] == category:
-                    filtered_items.append(item)
-            items = filtered_items
+    #retrieve filtered attractions from controller
+    items = get_filtered_attractions(classification, selected_category)
 
     st.divider()
 

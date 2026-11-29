@@ -9,12 +9,13 @@ from src.validation import (
     get_day_type,
     get_ticket_prices,
     calculate_booking,
-    validate_booking
+    validate_booking,
+    send_ticket_receipt,
+    get_admission_prices,
+    calculate_family_savings
 )
 
-from src.validation import send_ticket_receipt
 from src.init import show_footer
-
 
 # =================================================
 # PAGE STYLING
@@ -145,15 +146,21 @@ with left:
 
         #display reference price table
         with st.expander("View admission prices"):
-            st.markdown("""
+
+            admission_prices = get_admission_prices()
+
+            non_peak = admission_prices["Non-Peak"]
+            peak = admission_prices["Peak"]
+
+            st.markdown(f"""
                 | Ticket | Non-Peak | Peak |
                 |---|---:|---:|
-                | Adult | S$60 | S$75 |
-                | Child | S$40 | S$50 |
-                | Family Bundle | S$170 | S$210 |
+                | Adult | S${non_peak["adult"]:.2f} | S${peak["adult"]:.2f} |
+                | Child | S${non_peak["child"]:.2f} | S${peak["child"]:.2f} |
+                | Family Bundle | S${non_peak["family"]:.2f} | S${peak["family"]:.2f} |
             """)
 
-            st.caption( "Non-Peak: Monday - Friday. Peak: Saturday - Sunday.")
+            st.caption("Non-Peak: Monday - Friday. Peak: Saturday - Sunday.")
         
         st.divider()
         
@@ -232,8 +239,8 @@ with left:
 
         # FAMILY BUNDLE
         elif ticket_type == "Family Bundle":
-            #compare cost of 2 adults and 2 children with bundle price
-            savings = (prices["adult"] * 2 + prices["child"] * 2 - prices["family"])
+            #retrieve savings per family bundle from controller
+            savings = calculate_family_savings(prices)
 
             st.html("""
                 <div class="ticket-info">
@@ -279,7 +286,7 @@ with left:
         with st.expander("Terms & Conditions"):
             st.markdown("""
                 - Tickets are valid for the selected visit date.
-                - Children aged 4 - 2 require a child ticket.
+                - Children aged 4 - 12 require a child ticket.
                 - Children below 4 enjoy complimentary admission.
                 - Children must be accompanied by an adult.
                 - Family bundles include 2 adults and 2 children.

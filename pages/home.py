@@ -11,8 +11,11 @@
 import streamlit as st
 import base64 #encode local image for use in HTML
 from pathlib import Path #construct file paths
-from database.attractions import attractions, shows
+from src.validation import get_attraction_data, get_ride_categories, get_filtered_attractions
 from src.init import show_footer, PARK_NAME, PARK_LOCATION, PARK_HOURS
+
+#retrieve attraction dictionaries from controller
+attractions, shows = get_attraction_data()
 
 BASE_DIR = Path(__file__).resolve().parent.parent #retrieves the absolute path of your project's root directory
 # Path(__file__) navigates the directory of file 
@@ -537,7 +540,7 @@ with st.container(key="home_attractions_grid"):
 
         selected_category = st.segmented_control(
             "Ride Categories",
-            options=["All Rides"] + list(attractions.keys()), #retrieve category names from database
+            options=["All Rides"] + get_ride_categories(), #retrieve category names from database
             default="All Rides",
             selection_mode="single",
             label_visibility="collapsed"
@@ -547,39 +550,10 @@ with st.container(key="home_attractions_grid"):
 # FILTER ATTRACTIONS
 #############################################################
 
-    display_attractions = [] #store rides and shows matching the selected filters
-
-    #retrieve rides
-    if classification in ["All", "Rides"]:
-
-        for category, rides in attractions.items(): #key = category, value = list of rides
-
-            #include all rides or only rides from the selected category
-            if (classification == "All" or selected_category == "All Rides" or selected_category == category):
-                #store each ride using the same structure as the shows below
-                for ride in rides:
-
-                    display_attractions.append({
-                        "category": category,
-                        "type": "Ride",
-                        "details": ride
-                    })
-
-    #retrieve shows
-    if classification in ["All", "Shows & Entertainment"]:
-
-        for category, performances in shows.items():
-
-            for show in performances:
-
-                display_attractions.append({
-                    "category": category,
-                    "type": "Show",
-                    "details": show
-                })
+    #retrieve filtered attractions from controller
+    display_attractions = get_filtered_attractions(classification, selected_category)
 
     print(display_attractions)
-
     print("\nTotal attractions:", len(display_attractions))
 
 #############################################################

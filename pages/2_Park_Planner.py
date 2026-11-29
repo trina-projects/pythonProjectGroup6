@@ -4,7 +4,6 @@
 # =================================================
 import streamlit as st
 from pathlib import Path
-from database.attractions import attractions
 from src.init import (
     show_footer,
     PARK_LOCATION,
@@ -12,10 +11,16 @@ from src.init import (
 )
 
 import html
-from src.validation import send_itinerary_email, validate_email
+from src.validation import (
+    send_itinerary_email,
+    validate_email,
+    get_ride_categories,
+    get_filtered_rides,
+    generate_itinerary
+)
+
 #retrieve the absolute path of the project root directory
 BASE_DIR = Path(__file__).resolve().parent.parent
-
 # =================================================
 # ATTRACTION CARD DESIGN
 # =================================================
@@ -119,26 +124,17 @@ st.html("""
 </div>
 """)
 
-
 # =================================================
-# ATTRACTION DATA
+# FILTER PARK PLANNER RIDES
 # =================================================
 
-def get_all_rides():
-    items = []
+def get_filtered_rides(category_filter):
 
-    #key = category, value = list of rides
-    for category, rides in attractions.items():
-        for ride in rides:
-            items.append({
-                "category": category,
-                "details": ride
-            })
+    if category_filter == "All Attractions":
+        return get_all_rides()
 
-    return items
+    return get_filtered_attractions("Rides", category_filter)
 
-
-all_rides = get_all_rides() #retrieve all rides before filtering
 
 
 # =================================================
@@ -152,19 +148,15 @@ st.write(
     "during your visit."
 )
 
-#retrieve category names from the database
+#retrieve category names from controller
 category_filter = st.selectbox(
     "Filter by category",
-    ["All Attractions"] + list(attractions.keys())
+    ["All Attractions"] + get_ride_categories()
 )
 
-if category_filter == "All Attractions":
-    filtered_rides = all_rides
-else:
-    filtered_rides = []
-    for item in all_rides:
-        if item["category"] == category_filter:
-            filtered_rides.append(item)
+#retrieve rides matching selected category
+filtered_rides = get_filtered_rides(category_filter)
+
 
 # =================================================
 # ATTRACTION CARDS
@@ -421,31 +413,17 @@ def show_itinerary(itinerary): #parameter itinerary returns list of dictionaries
 # =================================================
 # RETRIEVE SELECTED ITINERARY AND OPEN DIALOG
 # =================================================
-if st.session_state.planner_generated and selected_names:
-    #store a dictionary of ride names 
-    rides_by_name = {} 
-    for item in all_rides:
-        name = item["details"]["name"]
-        rides_by_name[name] = item
-    itinerary_details = []
 
-    #preserve the order chosen by visitor
-    for name in selected_names:
-        if name not in rides_by_name:
-            continue #skip rides that no longer exist
-        item = rides_by_name[name] #get key
-        ride = item["details"] #get key[value]
-        itinerary_details.append({
-            "name": name,
-            "category": item["category"],
-            "image": ride["image"],
-            "ride_duration": ride["duration"]
-        })
+if st.session_state.planner_generated and selected_names:
+
+    #generate itinerary details through controller
+    itinerary_details = generate_itinerary(selected_names)
 
     #reset open request so closing the dialog does not reopen it
     st.session_state.planner_generated = False
-    if len(itinerary_details) > 0: 
-        show_itinerary(itinerary_details) #trigger show itinerary func
+
+    if len(itinerary_details) > 0:
+        show_itinerary(itinerary_details)
 
 # =================================================
 # FOOTER
