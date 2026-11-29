@@ -16,7 +16,8 @@ from src.validation import (
     validate_email,
     get_ride_categories,
     get_filtered_rides,
-    generate_itinerary
+    generate_itinerary,
+    get_all_rides
 )
 
 #retrieve the absolute path of the project root directory

@@ -50,6 +50,17 @@ def get_all_rides():
     return get_filtered_attractions("Rides", "All Rides")
 
 # =================================================
+# FILTER PARK PLANNER RIDES
+# =================================================
+
+def get_filtered_rides(category_filter):
+
+    if category_filter == "All Attractions":
+        return get_all_rides()
+
+    return get_filtered_attractions("Rides", category_filter)
+
+# =================================================
 # RETRIEVE ATTRACTION DATA
 # =================================================
 
